@@ -2504,7 +2504,7 @@ function groupRow(r, g, gi){
     <span style="color:var(--muted)">번호</span><input type="number" class="num" id="gs-${g.id}" min="1" max="60" value="${st}" data-gf="start" data-gid="${g.id}" aria-label="시작 번호"><span style="color:var(--muted)">~</span><input type="number" class="num" id="gn-${g.id}" min="1" max="60" value="${g.count}" data-gf="count" data-gid="${g.id}" aria-label="끝 번호">
     <label class="row" style="gap:4px">결번 <input type="text" class="abs" id="ga-${g.id}" value="${abs.join(", ")}" data-gf="absent" data-gid="${g.id}" placeholder="예) 7, 15 또는 3~5" title="결번 번호를 쉼표로 구분해 쓰세요. 3~5처럼 범위도 돼요." aria-label="결번"></label>
     <button class="linkbtn" data-sact="toggleNum" data-gid="${g.id}">${openNums.has(g.id) ? "번호 닫기" : "번호로 고르기"}</button>
-    <span class="tot">${stuKey(g,st)}~${stuKey(g,g.count)} · 응시 <input type="number" class="num" id="gt-${g.id}" min="1" max="60" value="${g.count - st + 1 - abs.length}" data-gf="takers" data-gid="${g.id}" aria-label="응시자 수" style="width:52px">명</span>
+    <span class="tot">${stuKey(g,st)}~${stuKey(g,g.count)} · 응시 <input type="number" class="num" id="gt-${g.id}" min="1" max="60" value="${g.count - st + 1 - abs.length}" data-gf="takers" data-gid="${g.id}" aria-label="응시자 수" title="응시자 수를 바꾸면 끝 번호는 그대로 두고, 끝 번호부터 거꾸로 세어 시작 번호를 맞춰요 (결번은 건너뜀)" style="width:52px">명</span>
     ${nums}</div>`;
 }
 // 교실 구조 설정은 자주 바꾸지 않으므로 기본은 접어 두고 요약만 보여 줌 (펼침 여부는 화면 상태일 뿐, 데이터와 무관)
@@ -3188,12 +3188,13 @@ function onSeatChange(t){
       else { if(v > g.count){ g.start = g.count; seatMsg = `${gLabel(g)} 시작 번호는 끝 번호(${g.count}번)보다 클 수 없어서 ${g.count}번으로 맞췄어요.`; } else { g.start = v; seatMsg = ""; } }
     }
     else if(f === "takers"){
-      // 응시자 수를 고치면 시작 번호는 그대로 두고, 결번을 건너뛰며 끝 번호를 맞춤
-      const want = clampInt(t.value, 1, 60, 1), st = gStart(g), ab = new Set(g.absent);
-      let end = st - 1, n = 0;
-      while(n < want && end < 60){ end++; if(!ab.has(end)) n++; }
-      g.count = Math.max(end, st);
-      seatMsg = n < want ? `${gLabel(g)}는 60번까지라 응시자를 ${n}명까지만 맞출 수 있어요.` : "";
+      // 응시자 수를 고치면 끝 번호는 그대로 두고, 끝 번호부터 거꾸로 세면서(결번은 건너뜀) 시작 번호를 맞춤
+      // 예) 끝 35번 · 응시 18명 · 결번 없음 → 18~35번
+      const want = clampInt(t.value, 1, 60, 1), end = g.count, ab = new Set(g.absent);
+      let st = end + 1, n = 0;
+      while(n < want && st > 1){ st--; if(!ab.has(st)) n++; }
+      g.start = Math.min(st, end);
+      seatMsg = n < want ? `${gLabel(g)}는 끝 번호가 ${end}번이라 1번부터 세어도 응시자가 ${n}명이에요. 더 늘리려면 끝 번호를 먼저 늘려 주세요.` : "";
     }
     else if(f === "absent"){
       const nums = parseNums(t.value, 60), st = gStart(g), out = nums.filter(n => n < st || n > g.count);

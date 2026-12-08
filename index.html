@@ -134,6 +134,9 @@ table.grid td.date .acts .btn,.numpick button,.more,.colhead,.seat,.stu,.linkbtn
 .topform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 20px;align-items:end}
 @media (max-width:760px){.topform{grid-template-columns:1fr}}
 .topform input.title{width:100%;font-size:16px;font-weight:600;padding:7px 10px}
+.titleblanks{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:16px;font-weight:600;color:var(--ink)}
+.titleblanks input{font-size:16px;font-weight:600;text-align:center;padding:7px 2px;margin:0 2px}
+.titleblanks input::placeholder{color:#c9bfb4;font-weight:500}
 .toolrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .toolrow .lbl{font-size:12px;color:var(--muted);font-weight:600}
 .toolrow input[type=date]{width:150px}
@@ -582,18 +585,22 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .paper .cl .grow{flex:1;text-align:left}
 .paper .lb{white-space:nowrap}
 /* 정기시험 (A4 세로) */
-.reg .regtitle{position:absolute;left:0;right:0;top:92px;text-align:center;font-size:40px;font-weight:800;letter-spacing:-.02em}
+.reg .regtitle{position:absolute;left:0;right:0;top:150px;text-align:center;font-size:40px;font-weight:800;letter-spacing:-.01em}
 .reg .regtitle input{font-size:40px;font-weight:800;width:90px;vertical-align:baseline}
-.reg .regtag{position:absolute;right:76px;top:164px;font-size:24px;font-weight:800}
-.reg .regtag input{width:140px;text-align:right;font-weight:800;font-size:24px}
-.reg .rtab{position:absolute;left:76px;right:76px;top:226px;border-collapse:collapse;table-layout:fixed;font-size:20px}
-.reg .rtab th,.reg .rtab td{border:1.5px solid #111;padding:0 16px;vertical-align:middle}
-.reg .rtab th{width:190px;background:#f7f2ea;text-align:center;line-height:1.5}
-.reg .rtab th small{display:block;font-size:15px;font-weight:700;color:#444}
-.reg .rtab .h70{height:70px}.reg .rtab .h58{height:58px}.reg .rtab .h130{height:130px}
-.reg .rtab td .cl + .cl{margin-top:12px}
-.reg .rtab input.ff{font-size:20px;height:34px}
+.reg .regtag{position:absolute;right:91px;top:268px;font-size:27px;font-weight:800}
+.reg .regtag input{width:140px;text-align:right;font-weight:800;font-size:27px}
+.reg .rtab{position:absolute;left:95px;right:79px;top:317px;width:620px;border-collapse:collapse;table-layout:fixed;font-size:21px;font-weight:800}
+.reg .rtab th,.reg .rtab td{border:1.3px solid #111;padding:0 10px;vertical-align:middle}
+.reg .rtab th{width:196px;background:#fff;text-align:center;line-height:1.5;font-weight:800}
+.reg .rtab th small{display:block;font-size:12px;font-weight:700;color:#111;line-height:1.4}
+.reg .rtab th small.bn{font-size:21px;font-weight:800;line-height:1.5}
+.reg .rtab .h1{height:75px}.reg .rtab .h2{height:66px}.reg .rtab .h3{height:68px}.reg .rtab .h4{height:60px}
+.reg .rtab td .cl + .cl{margin-top:4px}
+.reg .rtab .cl.c{justify-content:center;gap:6px}
+.reg .rtab .jl{display:inline-block;width:62px;text-align:justify;text-align-last:justify}
+.reg .rtab input.ff{font-size:21px;font-weight:800;height:32px}
 .reg .w70{width:76px}.reg .w90{width:90px}
+.paperwrap + .paperwrap{margin-top:22px}
 /* 모의고사 (B4 가로) */
 .mock .mtab{position:absolute;left:46px;right:46px;top:44px;bottom:44px;width:calc(100% - 92px);height:calc(100% - 88px);border-collapse:collapse;table-layout:fixed}
 .mock .mtab th,.mock .mtab td{border:1.5px solid #111;vertical-align:middle;padding:0 24px}
@@ -616,7 +623,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   .shell{display:block!important;min-height:0!important}
   .content,.wrap{display:block!important;padding:0!important;margin:0!important;max-width:none!important}
   .formstage{overflow:visible!important;padding:0!important}
-  .paperwrap{width:auto!important;height:auto!important;margin:0!important}
+  .paperwrap{width:auto!important;height:auto!important;margin:0!important;break-after:page}
+  .paperwrap:last-child{break-after:auto}
   .paper{transform:none!important;box-shadow:none!important;margin:0!important;break-after:avoid}
   .paper input.ff,.paper textarea.ff{border-bottom-color:transparent!important;background:transparent!important}
   .paper input.ff.auto{color:#111!important}
@@ -1099,49 +1107,55 @@ try { const raw = JSON.parse(localStorage.getItem(LS_FORMS) || "null"); if(raw &
 const formSave = () => { try { localStorage.setItem(LS_FORMS, JSON.stringify(formData)); } catch(e){} };
 const fnums = t => parseNums(String(t || "").replace(/번/g, " "), 99);
 // 번호 범위·결번·결시 번호로 인원을 자동 계산 (직접 고친 칸은 건드리지 않아요)
-function formCalc(k){
-  const d = formData[k], man = d._m || (d._m = {});
-  const a = parseInt(d.from, 10), b = parseInt(d.to, 10), ok = a >= 1 && b >= a;
-  const vac = ok ? fnums(d.out).filter(x => x >= a && x <= b).length : 0;
+// 정기시험 응시현황표는 본반·이동반 두 장 — 이동반 칸은 "m_" 접두어로 저장
+const FORM_PAGES = {reg:["", "m_"], mock:[""]};
+function formCalc(k, p){
+  p = p || "";
+  const d = formData[k], man = d._m || (d._m = {}), G = f => d[p + f];
+  const a = parseInt(G("from"), 10), b = parseInt(G("to"), 10), ok = a >= 1 && b >= a;
+  const vac = ok ? fnums(G("out")).filter(x => x >= a && x <= b).length : 0;
   const n = ok ? b - a + 1 - vac : null;
-  const absList = k === "reg" ? [d.sick, d.ok, d.no, d.etc].join(" ") : d.abs;
+  const absList = k === "reg" ? [G("sick"), G("ok"), G("no"), G("etc")].join(" ") : G("abs");
   const absCount = new Set(fnums(absList)).size;
   const hasAbs = String(absList || "").trim() !== "";
   const res = {};
-  if(!man.n) res.n = n === null ? "" : String(n);
-  const nn = man.n ? parseInt(d.n, 10) : n;
+  if(!man[p+"n"]) res[p+"n"] = n === null ? "" : String(n);
+  const nn = man[p+"n"] ? parseInt(G("n"), 10) : n;
   if(k === "reg"){
-    if(!man.absN) res.absN = hasAbs ? String(absCount) : (nn !== null && !isNaN(nn) ? "0" : "");
-    const ab = man.absN ? parseInt(d.absN, 10) : (hasAbs ? absCount : 0);
-    if(!man.takeN) res.takeN = (nn !== null && !isNaN(nn) && !isNaN(ab)) ? String(nn - ab) : "";
+    if(!man[p+"absN"]) res[p+"absN"] = hasAbs ? String(absCount) : (nn !== null && !isNaN(nn) ? "0" : "");
+    const ab = man[p+"absN"] ? parseInt(G("absN"), 10) : (hasAbs ? absCount : 0);
+    if(!man[p+"takeN"]) res[p+"takeN"] = (nn !== null && !isNaN(nn) && !isNaN(ab)) ? String(nn - ab) : "";
   } else {
     const ab = hasAbs ? absCount : 0;
-    if(!man.take) res.take = (nn !== null && !isNaN(nn)) ? String(nn - ab) : "";
+    if(!man[p+"take"]) res[p+"take"] = (nn !== null && !isNaN(nn)) ? String(nn - ab) : "";
   }
   Object.assign(d, res); return res;
 }
 function formRecalc(){
-  const res = formCalc(formKey);
+  const res = {}; FORM_PAGES[formKey].forEach(p => Object.assign(res, formCalc(formKey, p)));
   Object.keys(res).forEach(f => { const el = document.querySelector(`.paper [data-f="${f}"]`); if(el && el.value !== res[f]) el.value = res[f]; });
 }
-const FDEF = {tag:"본반"};
+const FDEF = {tag:"본반", m_tag:"이동반"};
 const FV = f => { const v = (formData[formKey] || {})[f]; return v !== undefined ? v : (FDEF[f] || ""); };
 const FI = (f, cls, ph) => `<input type="text" class="ff ${cls || ""}" data-f="${f}" value="${esc(FV(f))}" autocomplete="off" ${ph ? `placeholder="${ph}"` : ""}>`;
 const FT = (f, cls) => `<textarea class="ff ${cls || ""}" data-f="${f}" rows="2" autocomplete="off">${esc((formData[formKey] || {})[f] || "")}</textarea>`;
-function regPaper(){
+function regPaper(p){
+  p = p || "";
+  const I = (f, cls, ph) => FI(p + f, cls, ph);
+  const J = t => `<span class="lb jl">${t}</span><span class="lb">:</span>`;
   return `<div class="paper reg" style="width:210mm;height:296mm"><div class="pp">
-    <div class="regtitle">[${FI("grade","w90")}]학년 [${FI("cls","w90")}]반 응시현황표</div>
-    <div class="regtag">${FI("tag","tagin")}</div>
+    <div class="regtitle">[${I("grade","w90")}]학년 [${I("cls","w90")}]반 응시현황표</div>
+    <div class="regtag">${I("tag","tagin")}</div>
     <table class="rtab">
-      <tr class="h70"><th>학급 재적</th><td><div class="cl">${FI("from","w70")}번 ~ ${FI("to","w70")}번 ( ${FI("n","w70 auto")}명 )</div></td></tr>
-      <tr class="h70"><th>결시생 수</th><td><div class="cl">${FI("absN","w70 auto")}명</div></td></tr>
-      <tr class="h58"><th rowspan="4">결시 현황<small>(번호)</small></th><td><div class="cl"><span class="lb">질병:</span>${FI("sick","grow")}</div></td></tr>
-      <tr class="h58"><td><div class="cl"><span class="lb">인정:</span>${FI("ok","grow")}</div></td></tr>
-      <tr class="h58"><td><div class="cl"><span class="lb">미인정:</span>${FI("no","grow")}</div></td></tr>
-      <tr class="h58"><td><div class="cl"><span class="lb">기타:</span>${FI("etc","grow")}</div></td></tr>
-      <tr class="h70"><th>제적(결번)</th><td><div class="cl">${FI("out","grow")}</div></td></tr>
-      <tr class="h70"><th>응시생 수</th><td><div class="cl">${FI("takeN","w70 auto")}명</div></td></tr>
-      <tr class="h130"><th>비고<small>(재적, 응시생수에 포함)</small></th><td><div class="cl"><span class="lb">나래반(번호):</span>${FI("narae","grow")}</div><div class="cl"><span class="lb">분리교사실 응시(번호):</span>${FI("sep","grow")}</div></td></tr>
+      <tr class="h1"><th>학급 재적</th><td><div class="cl c">${I("from","w70")}번 ~ ${I("to","w70")}번 ( ${I("n","w70 auto")}명)</div></td></tr>
+      <tr class="h2"><th>결시생 수</th><td><div class="cl c">${I("absN","w70 auto")}명</div></td></tr>
+      <tr class="h3"><th rowspan="4">결시 현황<small class="bn">(번호)</small></th><td><div class="cl">${J("질병")}${I("sick","grow")}</div></td></tr>
+      <tr class="h3"><td><div class="cl">${J("인정")}${I("ok","grow")}</div></td></tr>
+      <tr class="h3"><td><div class="cl">${J("미인정")}${I("no","grow")}</div></td></tr>
+      <tr class="h3"><td><div class="cl">${J("기타")}${I("etc","grow")}</div></td></tr>
+      <tr class="h2"><th>제적(결번)</th><td><div class="cl">${I("out","grow")}</div></td></tr>
+      <tr class="h4"><th>응시생 수</th><td><div class="cl c">${I("takeN","w70 auto")}명</div></td></tr>
+      <tr class="h1"><th>비고<small>(재적, 응시생수에 포함)</small></th><td><div class="cl"><span class="lb">나래반(번호):</span>${I("narae","grow")}</div><div class="cl"><span class="lb">분리고사실 응시(번호):</span>${I("sep","grow")}</div></td></tr>
     </table></div></div>`;
 }
 function mockPaper(){
@@ -1154,16 +1168,18 @@ function mockPaper(){
     </table></div></div>`;
 }
 function formView(){
-  const P = formKey === "reg" ? regPaper() : mockPaper();
-  return `<div class="formbar"><span class="hint">점선 칸에 입력하세요. 번호 범위를 넣으면 인원이 자동 계산돼요. 직접 고쳐도 돼요.</span><span style="flex:1"></span>
+  const P = (formKey === "reg" ? [regPaper(""), regPaper("m_")] : [mockPaper()]).map(x => `<div class="paperwrap">${x}</div>`).join("");
+  return `<div class="formbar"><span class="hint">점선 칸에 입력하세요. 번호 범위를 넣으면 인원이 자동 계산돼요. 직접 고쳐도 돼요.${formKey === "reg" ? " 본반·이동반 두 장이 함께 인쇄돼요." : ""}</span><span style="flex:1"></span>
       <button class="btn ghost danger" data-act="formClear">입력 지우기</button><button class="btn primary" data-act="formPrint">인쇄 · PDF 저장</button></div>
-    <div class="formstage"><div class="paperwrap">${P}</div></div>`;
+    <div class="formstage">${P}</div>`;
 }
 function formFit(){
-  const st = document.querySelector(".formstage"), w = document.querySelector(".paperwrap"), p = document.querySelector(".paper");
-  if(!st || !w || !p) return;
-  const pw = p.offsetWidth, ph = p.offsetHeight, s = Math.max(0.45, Math.min(1, (st.clientWidth - 4) / pw));
-  p.style.transform = `scale(${s})`; w.style.width = Math.round(pw * s) + "px"; w.style.height = Math.round(ph * s) + "px";
+  const st = document.querySelector(".formstage"); if(!st) return;
+  st.querySelectorAll(".paperwrap").forEach(w => {
+    const p = w.querySelector(".paper"); if(!p) return;
+    const pw = p.offsetWidth, ph = p.offsetHeight, sc = Math.max(0.45, Math.min(1, (st.clientWidth - 4) / pw));
+    p.style.transform = `scale(${sc})`; w.style.width = Math.round(pw * sc) + "px"; w.style.height = Math.round(ph * sc) + "px";
+  });
 }
 function formAfter(){ formRecalc(); formFit(); }
 const pageStyleEl = document.createElement("style"); pageStyleEl.id = "formPageStyle"; document.head.appendChild(pageStyleEl);
@@ -1173,7 +1189,7 @@ document.addEventListener("input", e => {
   const el = e.target, f = el && el.dataset && el.dataset.f;
   if(!f || view !== "form" || !el.closest(".paper")) return;
   const d = formData[formKey]; d[f] = el.value;
-  if(FORMS[formKey].auto.includes(f)){ const man = d._m || (d._m = {}); if(el.value.trim() === "") delete man[f]; else man[f] = 1; }
+  if(FORMS[formKey].auto.includes(f.replace(/^m_/, ""))){ const man = d._m || (d._m = {}); if(el.value.trim() === "") delete man[f]; else man[f] = 1; }
   formRecalc(); formSave();
 });
 try { const t = localStorage.getItem(LS_STAB); if(["room","place","print"].includes(t)) seatTab = t; } catch(e){}
@@ -1820,6 +1836,36 @@ function pickCell(d, p, g){
 let genMsg = "", genPreview = null, ttConfirm = null, showArchive = false;
 // 기본 시험명 예시는 오늘 날짜 기준으로 (특정 학기에 묶이지 않게)
 function titleExample(){ const d = new Date(), m = d.getMonth()+1, y = m <= 2 ? d.getFullYear()-1 : d.getFullYear(), sem = (m >= 3 && m <= 7) ? 1 : 2; return `예) ${y}학년도 ${sem}학기 ${m >= 9 || (m >= 3 && m <= 5) ? "1차 정기시험" : "2차 정기시험"}`; }
+
+/* ---------- 시험명 빈칸 입력: (   )학년도 (  )학기 (  )차 정기시험 — 저장은 예전처럼 문장 하나(examTitle) ---------- */
+const TITLE_RE = /^\s*(\d*)\s*학년도\s*(\d*)\s*학기\s*(\d*)\s*차\s*정기시험\s*$/;
+const titleFree = {tt:null, seat:null};   // null = 내용에 맞춰 자동 (빈칸 형식이 아니면 직접 쓰기)
+const titleIsFree = (kind, v) => titleFree[kind] !== null ? titleFree[kind] : !!(v || "").trim() && !TITLE_RE.test(v);
+function titleDefaults(){ const d = new Date(), m = d.getMonth()+1; return {y: String(m <= 2 ? d.getFullYear()-1 : d.getFullYear()), s: (m >= 3 && m <= 7) ? "1" : "2", r: (m >= 9 || (m >= 3 && m <= 5)) ? "1" : "2"}; }
+function titleField(kind, v, label, id){
+  v = v || "";
+  const free = titleIsFree(kind, v);
+  const toggle = `<button type="button" class="linkbtn" data-tfree="${kind}" style="margin-left:6px">${free ? "빈칸으로 쓰기" : "직접 쓰기"}</button>`;
+  if(free) return `<div class="field"><span>${label}${toggle}</span><input type="text" class="title" id="${id}" ${kind === "tt" ? "data-set-text" : "data-sset-text"}="examTitle" value="${esc(v)}" placeholder="${titleExample()}"></div>`;
+  const m = v.match(TITLE_RE) || ["", "", "", ""], d = titleDefaults();
+  const I = (k, i, w, nm) => `<input type="text" inputmode="numeric" maxlength="${k === "y" ? 4 : 1}" id="${id}-${k}" data-tpart="${kind}" data-p="${k}" value="${esc(m[i])}" placeholder="${d[k]}" aria-label="${nm}" style="width:${w}px">`;
+  const old = v.trim() && !TITLE_RE.test(v) ? `<small class="hint" style="display:block;margin-top:4px">지금 시험명: ‘${esc(v)}’ — 빈칸을 채우면 바뀌어요</small>` : "";
+  return `<div class="field"><span>${label}${toggle}</span><div class="titleblanks" id="${id}">(${I("y",1,66,"학년도")})학년도 (${I("s",2,36,"학기")})학기 (${I("r",3,36,"차수")})차 정기시험</div>${old}</div>`;
+}
+function applyTitlePart(t, rerender){
+  const box = t.closest(".titleblanks"); if(!box) return;
+  const g = k => { const el = box.querySelector(`[data-p="${k}"]`); return el ? el.value.replace(/\D/g, "") : ""; };
+  const y = g("y"), sm = g("s"), r = g("r");
+  const v = (y || sm || r) ? `${y}학년도 ${sm}학기 ${r}차 정기시험` : "";
+  if(t.dataset.tpart === "tt"){ state.examTitle = v; commit(rerender ? undefined : false); }
+  else if(seat){ seat.examTitle = v; commitSeat(rerender ? undefined : false); }
+}
+document.addEventListener("click", e => {
+  const b = e.target && e.target.closest && e.target.closest("[data-tfree]"); if(!b) return;
+  const k = b.dataset.tfree, cur = k === "tt" ? state.examTitle : (seat && seat.examTitle);
+  titleFree[k] = !titleIsFree(k, cur); render();
+  setTimeout(() => { const el = document.querySelector(k === "tt" ? "#examTitle, #examTitle-y" : "#seatTitle, #seatTitle-y"); if(el && el.focus) el.focus(); }, 0);
+});
 const examSummary = x => { const ds = x.days || [], ps = ds.reduce((a,d) => a + d.periods.length, 0); const dd = ds.map(d => d.date).filter(Boolean).sort(); return {days: ds.length, periods: ps, range: dd.length ? `${dateLabel(dd[0])}${dd.length > 1 ? " ~ " + dateLabel(dd[dd.length-1]) : ""}` : "날짜 없음"}; };
 function cloneDays(days){ return JSON.parse(JSON.stringify(days)).map(d => Object.assign(d, {id:uid(), periods: d.periods.map(p => Object.assign(p, {id:uid()}))})); }
 function archiveCurrent(){
@@ -1897,7 +1943,7 @@ function scheduleView(){
   const exChips = state.excludeDates.slice().sort((a,b) => a.date.localeCompare(b.date)).map(x => `<span class="xchip">${dateLabel(x.date)}${x.label ? ` · ${esc(x.label)}` : ""}<button data-act="delEx" data-date="${x.date}" aria-label="${dateLabel(x.date)} 제외 해제">×</button></span>`).join("");
   return `${state.days.length ? checkSummaryBar(ttCheck(), "ttChecks") : ""}<div class="panel">
       <div class="topform">
-        <label class="field"><span>시험명 <small style="font-weight:400">(선택 · 시간표 위에 찍혀요)</small></span><input type="text" class="title" id="examTitle" data-set-text="examTitle" value="${esc(state.examTitle)}" placeholder="${titleExample()}"></label>
+        ${titleField("tt", state.examTitle, `시험명 <small style="font-weight:400">(선택 · 시간표 위에 찍혀요)</small>`, "examTitle")}
         <div class="row">
           <button class="btn" data-act="toggleArchive" id="archBtn" aria-expanded="${showArchive}">보관한 시험 ${state.archive.length ? `(${state.archive.length})` : ""} ${showArchive ? "닫기" : "불러오기"}</button>
           <button class="btn danger" data-act="newExam" id="newExamBtn">새 시험 시작…</button>
@@ -2519,7 +2565,7 @@ function seatRoomView(){
   const over = L.ros.length - L.seq.length;
   return `<div class="panel" style="margin-bottom:14px">
       <div class="topform">
-        <label class="field"><span>시험명 (자리 배치도 제목)</span><input type="text" class="title" id="seatTitle" data-sset-text="examTitle" value="${esc(seat.examTitle)}" placeholder="${titleExample()}"></label>
+        ${titleField("seat", seat.examTitle, "시험명 (자리 배치도 제목)", "seatTitle")}
         <div class="row">
           ${pullable ? `<button class="btn" data-sact="pullTitle" title="${esc(state.examTitle)}">시간표의 시험명 가져오기</button>` : ""}
           <button class="btn danger" data-sact="newSeatExam">새 시험 준비 (모든 시험실)…</button>
@@ -2920,7 +2966,18 @@ async function saveSeatPdf(rooms, filename){
   });
 }
 /* ---------- 인쇄 · PDF 저장: 시트를 그려 인쇄 창을 바로 엶 (프린터 또는 ‘PDF로 저장’) ---------- */
-function printImages(urls, P){
+// 인쇄 창의 ‘PDF로 저장’ 기본 파일 이름은 문서 제목을 따르므로, 인쇄하는 동안만 제목을 출력물 맨 위 이름으로 바꿈
+const safeName = t => String(t || "").replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, " ").trim();
+function setPrintTitle(name){
+  const prev = document.title, nm = safeName(name);
+  if(!nm) return () => {};
+  document.title = nm;
+  let back = false;
+  const restore = () => { if(back) return; back = true; window.removeEventListener("afterprint", restore); if(document.title === nm) document.title = prev; };
+  window.addEventListener("afterprint", restore);
+  return restore;
+}
+function printImages(urls, P, name){
   return new Promise(resolve => {
     const host = document.createElement("div"); host.id = "printHost";
     host.innerHTML = urls.map(u => `<img src="${u}" alt="" style="width:${P.w}mm;height:${P.h}mm">`).join("");
@@ -2928,13 +2985,14 @@ function printImages(urls, P){
     const st = document.createElement("style"); st.id = "sheetPageStyle"; st.textContent = `@page{size:${P.w}mm ${P.h}mm;margin:0}`; document.head.appendChild(st);
     document.documentElement.classList.add("psheet");
     let fin = false;
-    const done = () => { if(fin) return; fin = true; window.removeEventListener("afterprint", done); document.documentElement.classList.remove("psheet"); host.remove(); st.remove(); resolve(true); };
+    const untitle = setPrintTitle(name);
+    const done = () => { if(fin) return; fin = true; window.removeEventListener("afterprint", done); untitle(); document.documentElement.classList.remove("psheet"); host.remove(); st.remove(); resolve(true); };
     window.addEventListener("afterprint", done);
     Promise.all([...host.querySelectorAll("img")].map(i => i.decode ? i.decode().catch(() => {}) : null)).then(() => setTimeout(() => { try { window.print(); } catch(e){ done(); } }, 60));
   });
 }
 const PRINT_DONE = "완료 — 인쇄 창이 열렸어요. 프린터를 고르면 인쇄되고, ‘PDF로 저장’을 고르면 파일로 저장돼요.";
-async function printTT(rooms){
+async function printTT(rooms, name){
   return runPdf("pdfMsg", async say => {
     const sheets = rooms.map(r => buildSheets(r)).flat();
     if(!sheets.length){ say("출력할 시간표가 없어요. 출력 대상 교실과 시간표 입력을 확인하세요.", true); return false; }
@@ -2948,11 +3006,11 @@ async function printTT(rooms){
     }
     say("인쇄 창을 여는 중…");
     state.printed = {sig: sigOf(state), at: new Date().toISOString()}; commit(false); renderNav();
-    await printImages(urls, P);
+    await printImages(urls, P, name);
     say(PRINT_DONE); return true;
   }, true);
 }
-async function printSeat(rooms){
+async function printSeat(rooms, name){
   return runPdf("spdfMsg", async say => {
     if(!rooms.length){ say("출력할 시험실이 없어요. 출력 대상에서 시험실을 고르세요.", true); return false; }
     say("준비 중… 글꼴을 불러오고 있어요");
@@ -2965,9 +3023,17 @@ async function printSeat(rooms){
     }
     say("인쇄 창을 여는 중…");
     seat.printed = {sig: sigOf(seat), at: new Date().toISOString()}; commitSeat(false); renderNav();
-    await printImages(urls, P);
+    await printImages(urls, P, name);
     say(PRINT_DONE); return true;
   }, true);
+}
+// 인쇄 창에서 PDF로 저장할 때 기본 파일 이름 = 출력물 맨 위 제목 (+ 교실 이름)
+const ttPrintName = suffix => { const t = (state.examTitle || "").trim(); return (t || "시험 시간표") + (suffix ? "_" + suffix : ""); };
+const seatPrintName = suffix => seatTitle(seat.examTitle) + (suffix ? "_" + suffix : "");
+function formPrintName(){
+  const d = formData[formKey] || {}, v = f => String(d[f] || "").trim();
+  if(formKey === "reg") return v("grade") && v("cls") ? `${v("grade")}학년 ${v("cls")}반 응시현황표` : v("grade") ? `${v("grade")}학년 응시현황표` : "정기시험 응시현황표";
+  return v("place") ? `${v("place")} 모의고사 응시현황표` : "모의고사 응시현황표";
 }
 function seatPdfName(suffix){
   const base = (seat.examTitle || "").trim() || "시험";
@@ -3162,8 +3228,8 @@ function onSeatClick(b){
     const rs = a === "spdfRoom" ? seat.rooms.filter(y => y.id === b.dataset.rid) : a === "spdfAll" ? seat.rooms : seat.rooms.filter(x => x.print !== false);
     const ne = rs.reduce((n, x) => n + seatCheck(x).filter(c => c.lv === "err").length, 0);
     if(ne){ const ok = armBtn(b, "spdf"+a+(b.dataset.rid||""), b.textContent, `오류 ${ne}건 — 그래도 인쇄하려면 한 번 더`, 6000); pdfBlockNote("spdfMsg", ok ? 0 : ne, rs.map(x => seatCheck(x).find(c => c.lv === "err")).find(Boolean)); if(!ok) return; }
-    const name = a === "spdfRoom" ? (rs[0] && rs[0].label || "교실") : (rs.length === seat.rooms.length ? "전체" : rs.map(x => x.label || "교실").join("+"));
-    printSeat(rs, seatPdfName(name)); return;
+    const name = a === "spdfRoom" ? (rs[0] && rs[0].label || "교실") : (rs.length === seat.rooms.length ? "" : rs.map(x => x.label || "교실").join("+"));
+    printSeat(rs, seatPrintName(name)); return;
   }
 }
 function onSeatChange(t){
@@ -3304,7 +3370,7 @@ main.addEventListener("click", e => {
   if(a === "savedOpen") return setView(b.dataset.to);
   if(a === "tutorial") return startTutorial(b.dataset.t);
   if(a === "formOpen"){ formKey = b.dataset.k; return setView("form"); }
-  if(a === "formPrint"){ window.print(); return; }
+  if(a === "formPrint"){ const untitle = setPrintTitle(formPrintName()); try { window.print(); } finally { setTimeout(untitle, 1500); } return; }
   if(a === "formClear"){ if(!armBtn(b, "formclear", "입력 지우기", "한 번 더 누르면 지워요")) return; formData[formKey] = {}; formSave(); return render(); }
   if(a === "bookNew"){ bookEdit = {id:"", title:"", "1":"", "2":"", "3":""}; render(); const c = document.getElementById("bookEditor"); if(c) c.scrollIntoView({block:"nearest"}); return; }
   if(a === "bookEditOpen"){ const B = bookPick && state.customBooks[bookPick]; if(!B) return; bookEdit = {id:bookPick, title:B.title, "1":linesOf(B.data["1"]), "2":linesOf(B.data["2"]), "3":linesOf(B.data["3"])}; render(); const c = document.getElementById("bookEditor"); if(c) c.scrollIntoView({block:"nearest"}); return; }
@@ -3486,13 +3552,14 @@ main.addEventListener("click", e => {
   if(a === "pdfRoom" || a === "pdfAll" || a === "pdfSel"){
     const ne = ttCheck().filter(x => x.lv === "err").length;
     if(ne){ const ok = armBtn(b, "pdf"+a+(b.dataset.id||""), b.textContent, `오류 ${ne}건 — 그래도 인쇄하려면 한 번 더`, 6000); pdfBlockNote("pdfMsg", ok ? 0 : ne, ttCheck().filter(x => x.lv === "err")[0]); if(!ok) return; }
-    if(a === "pdfRoom"){ const r = state.rooms.find(x => x.id === b.dataset.id); printTT([r], pdfName(`${r.label||"교실"}(${roomGr(r).join("·")}학년)`)); return; }
-    if(a === "pdfAll"){ printTT(state.rooms, pdfName("전체")); return; }
-    const rs = state.rooms.filter(r => r.print !== false); printTT(rs, pdfName(rs.length === state.rooms.length ? "전체" : rs.map(r => r.label || "교실").join("+"))); return;
+    if(a === "pdfRoom"){ const r = state.rooms.find(x => x.id === b.dataset.id); printTT([r], ttPrintName(r.label || "교실")); return; }
+    if(a === "pdfAll"){ printTT(state.rooms, ttPrintName("")); return; }
+    const rs = state.rooms.filter(r => r.print !== false); printTT(rs, ttPrintName(rs.length === state.rooms.length ? "" : rs.map(r => r.label || "교실").join("+"))); return;
   }
 });
 main.addEventListener("input", e => {
   const t = e.target;
+  if(t.dataset.tpart){ applyTitlePart(t, false); return; }
   if(app === "seat"){
     if(!seat) return;
     if(t.dataset.ssetText){ seat[t.dataset.ssetText] = t.value; commitSeat(false); }
@@ -3508,6 +3575,7 @@ main.addEventListener("input", e => {
 main.addEventListener("change", e => { inChange = true; try { onMainChange(e); } finally { inChange = false; } });
 function onMainChange(e){
   const t = e.target;
+  if(t.dataset.tpart){ applyTitlePart(t, true); return; }
   if(app === "seat"){ if(seat) onSeatChange(t); return; }
   if("copydates" in t.dataset){ if(ttConfirm) ttConfirm.dates = t.value; return; }
   if("copycodes" in t.dataset){ if(ttConfirm) ttConfirm.codes = t.value; return; }
